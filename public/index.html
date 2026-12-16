@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StockLens Agent API — x402 demo</title>
+<style>body{font-family:system-ui;background:#0b0f0c;color:#e8f5e9;margin:0;padding:2rem;line-height:1.55}main{max-width:760px;margin:auto}h1{color:#7CFC9A}code,pre{background:#14201a;padding:.15rem .4rem;border-radius:6px}pre{padding:1rem;overflow:auto}button{background:#1db954;border:0;padding:.7rem 1.2rem;border-radius:8px;font-weight:700;cursor:pointer}.note{opacity:.8}</style></head>
+<body><main>
+<h1>StockLens Agent API — paid NAV-gap intelligence via x402</h1>
+<p>Other agents pay per query for tokenised-stock NAV-gap analysis. This page runs the
+<strong>testnet demo flow in your browser</strong>: unpaid request → <code>402</code> quote →
+signed payment payload → analysis + receipt. Settlement is <strong>simulated</strong> — no real funds move.</p>
+<p><button id="run">Run paid query (0.01 USDC, simulated)</button></p>
+<pre id="out">Ready.</pre>
+<p class="note">Live StockLens: <a href="https://stocklens-base.pages.dev" style="color:#7CFC9A">stocklens-base.pages.dev</a> ·
+Builder: Tobexrail · GOAT AI Builder Grants application demo.</p>
+<script>
+const out=document.getElementById('out');const b64=o=>btoa(JSON.stringify(o));
+document.getElementById('run').onclick=async()=>{
+  out.textContent='1) GET /api/nav-gap?symbol=TSLA (unpaid)…';
+  const r1=await fetch('/api/nav-gap?symbol=TSLA');
+  const quote=JSON.parse(atob(r1.headers.get('PAYMENT-REQUIRED')));
+  const t=quote.accepts[0];
+  out.textContent+=`\n   -> ${r1.status} quote: ${t.amount} atomic ${t.asset} (${t.scheme}, ${t.network})`;
+  const payload={x402Version:2,accepted:t,payload:{signature:'0xDEMO',authorization:{from:'0x1111111111111111111111111111111111111111',to:t.payTo,value:t.amount,validAfter:'0',validBefore:String(Math.floor(Date.now()/1000)+300),nonce:crypto.randomUUID()}}};
+  const r2=await fetch('/api/nav-gap?symbol=TSLA',{headers:{'PAYMENT-SIGNATURE':b64(payload)}});
+  out.textContent+=`\n2) retry with PAYMENT-SIGNATURE -> ${r2.status}\n3) analysis:\n`+await r2.text();
+  out.textContent+='\n4) receipt: '+atob(r2.headers.get('PAYMENT-RESPONSE'));
+};
+</script></main></body></html>
